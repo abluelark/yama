@@ -10,6 +10,8 @@ export interface PlayerSnapshot {
   currentIndex: number;
   shuffleEnabled: boolean;
   repeatMode: 'off' | 'all' | 'one';
+  /** Absent for library playback (and in snapshots saved before radio mode existed). */
+  mode?: 'radio';
 }
 
 export const EMPTY_SNAPSHOT: PlayerSnapshot = {
@@ -69,6 +71,7 @@ export function loadPlayerSnapshot(): PlayerSnapshot {
       currentIndex,
       shuffleEnabled: value.shuffleEnabled === true,
       repeatMode: value.repeatMode === 'all' || value.repeatMode === 'one' ? value.repeatMode : 'off',
+      ...(value.mode === 'radio' ? { mode: 'radio' as const } : {}),
     };
   } catch {
     return EMPTY_SNAPSHOT;

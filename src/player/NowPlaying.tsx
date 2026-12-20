@@ -2,6 +2,11 @@ import { useEffect, useRef } from 'react';
 import { CoverArt } from '../components/CoverArt';
 import { Icon } from '../components/Icon';
 import { QualityBadge } from '../components/QualityBadge';
+import { useTunedStation } from '../radio/hooks';
+import type { OnAir } from '../radio/hooks';
+import { stationName } from '../radio/library';
+import { LiveBadge, ReceptionControl } from '../radio/ReceptionControl';
+import type { Song } from '../api/types';
 import { formatTime } from '../utils/format';
 import { player } from './controller';
 import { selectCurrentTrack, usePlayerStore } from './store';
@@ -14,7 +19,54 @@ interface NowPlayingProps {
   onClose: () => void;
 }
 
+/** The radio half of Now Playing: what is on air, how far into it, and the next song. */
+function StationDetails({ station, onAir }: { station: Song; onAir: OnAir }) {
+  const status = usePlayerStore((state) => state.status);
+  const playbackError = usePlayerStore((state) => state.playbackError);
+  const name = stationName(station);
+  const progress = onAir.length > 0 ? Math.min(100, (onAir.elapsed / onAir.length) * 100) : 0;
+
+  return (
+    <section className="mx-auto w-full max-w-lg rounded-2xl border border-white/8 bg-canvas/60 p-5 text-center shadow-2xl shadow-black/25 backdrop-blur-2xl sm:p-7 lg:mx-0 lg:text-left" aria-label={`${onAir.title} on ${name}`}>
+      <div className="flex items-center justify-center gap-3 lg:justify-start">
+        <LiveBadge playing={status === 'playing'} />
+        <a href="#/radio" className="truncate text-xs font-medium text-accent hover:underline" title="Show all stations">{name}</a>
+      </div>
+      <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight sm:text-4xl">{onAir.title}</h1>
+      {/* During a break the subtitle is the station name, already shown above. */}
+      {onAir.subtitle !== name && <p className="mt-3 text-sm text-muted">{onAir.subtitle}</p>}
+
+      <div className="mt-6 lg:mt-8">
+        <div className="h-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Progress of what is on air" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+          <div className="h-full rounded-full bg-accent" style={{ width: `${progress}%` }} />
+        </div>
+        <div className="mt-2 flex justify-between font-mono text-[0.68rem] text-muted tabular-nums">
+          <span>{formatTime(onAir.elapsed)}</span>
+          <span>{onAir.length > 0 ? formatTime(onAir.length) : ''}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 lg:mt-6 lg:-ml-3 lg:flex lg:justify-start">
+        <TransportControls expanded />
+      </div>
+
+      <p className="mt-5 truncate text-xs text-muted lg:mt-7" title={onAir.upNext ? `${onAir.upNext.artist ?? ''} - ${onAir.upNext.title ?? ''}` : undefined}>
+        <span className="font-semibold tracking-[0.14em] text-muted/70 uppercase">Up next</span>
+        {'  '}
+        {onAir.upNext ? [onAir.upNext.artist, onAir.upNext.title].filter(Boolean).join(' - ') : 'Stay tuned'}
+      </p>
+
+      <div className="mx-auto mt-5 flex max-w-sm flex-wrap items-start justify-center gap-4 lg:mx-0 lg:mt-7 lg:justify-between">
+        <ReceptionControl describe className="text-left" />
+        <VolumeControl expanded />
+      </div>
+      {playbackError && <p className="mt-4 text-xs text-red-300" role="alert">{playbackError}</p>}
+    </section>
+  );
+}
+
 export function NowPlaying({ open, onClose }: NowPlayingProps) {
+  const { station, onAir } = useTunedStation();
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const track = usePlayerStore(selectCurrentTrack);
   const currentTime = usePlayerStore((state) => state.currentTime);
@@ -55,7 +107,7 @@ export function NowPlaying({ open, onClose }: NowPlayingProps) {
     >
       <div className="min-h-full bg-gradient-to-b from-canvas/10 via-transparent to-canvas/45 safe-screen px-5 sm:px-8 lg:px-12">
         <header className="mx-auto flex max-w-7xl items-center justify-between">
-          <p className="text-[0.65rem] font-semibold tracking-[0.24em] text-muted uppercase">Now playing</p>
+          <p className="text-[0.65rem] font-semibold tracking-[0.24em] text-muted uppercase">{station ? 'On the radio' : 'Now playing'}</p>
           <button
             ref={backButtonRef}
             type="button"
@@ -69,17 +121,18 @@ export function NowPlaying({ open, onClose }: NowPlayingProps) {
         </header>
 
         <div className="mx-auto grid max-w-6xl items-center gap-5 py-5 lg:min-h-[calc(100vh-7rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,0.95fr)] lg:gap-16 lg:py-8">
-          <div className="mx-auto w-[min(78vw,38dvh,28rem)] lg:w-full lg:max-w-[34rem]">
+          {/* Station logos are small (256 px), so they are shown smaller than album artwork. */}
+          <div className={station ? 'mx-auto w-[min(64vw,32dvh,20rem)] lg:w-full lg:max-w-[20rem]' : 'mx-auto w-[min(78vw,38dvh,28rem)] lg:w-full lg:max-w-[34rem]'}>
             <CoverArt
               id={track.coverArt}
               size={600}
               eager
-              alt={`${track.album ?? track.title} cover`}
+              alt={station ? `${stationName(station)} logo` : `${track.album ?? track.title} cover`}
               className="aspect-square w-full rounded-2xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/10"
             />
           </div>
 
-          <section className="mx-auto w-full max-w-lg rounded-2xl border border-white/8 bg-canvas/60 p-5 text-center shadow-2xl shadow-black/25 backdrop-blur-2xl sm:p-7 lg:mx-0 lg:text-left" aria-label={`${track.title} by ${track.artist ?? 'Unknown artist'}`}>
+          {station && onAir ? <StationDetails station={station} onAir={onAir} /> : <section className="mx-auto w-full max-w-lg rounded-2xl border border-white/8 bg-canvas/60 p-5 text-center shadow-2xl shadow-black/25 backdrop-blur-2xl sm:p-7 lg:mx-0 lg:text-left" aria-label={`${track.title} by ${track.artist ?? 'Unknown artist'}`}>
             <p className="truncate text-xs font-medium text-accent" title={track.album}>{track.album ?? 'Unknown album'}</p>
             <h1 className="mt-2 text-2xl leading-tight font-semibold tracking-tight sm:text-4xl lg:mt-3">{track.title}</h1>
             <p className="mt-3 text-sm text-muted">{track.displayArtist ?? track.artist ?? 'Unknown artist'}</p>
@@ -122,7 +175,7 @@ export function NowPlaying({ open, onClose }: NowPlayingProps) {
               <VolumeControl expanded />
             </div>
             {playbackError && <p className="mt-4 text-xs text-red-300" role="alert">{playbackError}</p>}
-          </section>
+          </section>}
         </div>
       </div>
     </div>

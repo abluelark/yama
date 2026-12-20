@@ -4,6 +4,7 @@ export type IconName =
   | 'album'
   | 'artists'
   | 'back'
+  | 'check'
   | 'chevronDown'
   | 'chevronUp'
   | 'close'
@@ -16,6 +17,7 @@ export type IconName =
   | 'playlist'
   | 'previous'
   | 'queue'
+  | 'radio'
   | 'repeat'
   | 'search'
   | 'shuffle'
@@ -47,11 +49,13 @@ export function Icon({ name, ...props }: IconProps) {
       {name === 'album' && <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2" /></>}
       {name === 'artists' && <><circle cx="9" cy="8" r="3" /><path d="M3.5 19v-1.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V19M16 5.5a3 3 0 0 1 0 5.8M17 13.5a4.5 4.5 0 0 1 3.5 4.4V19" /></>}
       {name === 'back' && <path d="m15 5-7 7 7 7" />}
+      {name === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
       {name === 'chevronDown' && <path d="m5 9 7 7 7-7" />}
       {name === 'chevronUp' && <path d="m5 15 7-7 7 7" />}
       {name === 'close' && <path d="m6 6 12 12M18 6 6 18" />}
       {name === 'home' && <path d="m3 11 9-8 9 8M5.5 9.5V21h13V9.5M9.5 21v-7h5v7" />}
       {name === 'more' && <><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" /></>}
+      {name === 'radio' && <><rect x="3" y="8" width="18" height="12" rx="2.5" /><path d="m7.5 8 9-4.5" /><circle cx="15.5" cy="14" r="2.5" /><path d="M6.5 12.5h4M6.5 15.5h4" /></>}
       {name === 'repeat' && <path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />}
       {name === 'playlist' && <><path d="M4 6h10M4 11h10M4 16h6" /><path d="M16 12v8m-4-4h8" /></>}
       {name === 'search' && <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 4 4" /></>}

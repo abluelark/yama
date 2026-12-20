@@ -222,6 +222,18 @@ export interface SearchResponse extends BaseResponse {
   };
 }
 
+/** OpenSubsonic songLyrics extension: one entry per lyrics source. */
+export interface StructuredLyrics {
+  lang?: string;
+  synced: boolean;
+  line?: Array<{ start?: number; value: string }>;
+  displayArtist?: string;
+  displayTitle?: string;
+}
+export interface LyricsListResponse extends BaseResponse {
+  lyricsList?: { structuredLyrics?: StructuredLyrics[] };
+}
+
 export interface SearchResults {
   artists: Artist[];
   albums: Album[];
@@ -238,7 +250,8 @@ export type SubsonicResponse =
   | RandomSongsResponse
   | PlaylistsResponse
   | PlaylistResponse
-  | SearchResponse;
+  | SearchResponse
+  | LyricsListResponse;
 
 export type AlbumListType =
   | 'random'
