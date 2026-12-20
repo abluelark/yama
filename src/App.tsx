@@ -76,7 +76,14 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'Space' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, button, a, [contenteditable="true"]')) return;
+      // Keep Space out of text-entry widgets and keyboard-focused buttons/links
+      // (so Tab navigation still works), but mouse-clicked buttons must not
+      // swallow the shortcut — otherwise Space re-triggers whatever was clicked.
+      if (event.target instanceof Element) {
+        if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        const focusable = event.target.closest('button, a');
+        if (focusable && focusable.matches(':focus-visible')) return;
+      }
       event.preventDefault();
       player.toggle();
     };

@@ -4,6 +4,7 @@ export type IconName =
   | 'album'
   | 'artists'
   | 'back'
+  | 'check'
   | 'chevronDown'
   | 'chevronUp'
   | 'close'
@@ -47,6 +48,7 @@ export function Icon({ name, ...props }: IconProps) {
       {name === 'album' && <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2" /></>}
       {name === 'artists' && <><circle cx="9" cy="8" r="3" /><path d="M3.5 19v-1.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V19M16 5.5a3 3 0 0 1 0 5.8M17 13.5a4.5 4.5 0 0 1 3.5 4.4V19" /></>}
       {name === 'back' && <path d="m15 5-7 7 7 7" />}
+      {name === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
       {name === 'chevronDown' && <path d="m5 9 7 7 7-7" />}
       {name === 'chevronUp' && <path d="m5 15 7-7 7 7" />}
       {name === 'close' && <path d="m6 6 12 12M18 6 6 18" />}
