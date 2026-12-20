@@ -34,6 +34,26 @@ docker compose down
 docker compose --env-file .env.local up -d --force-recreate
 ```
 
+### Prebuilt image
+
+Every push to `main` publishes `ghcr.io/abluelark/yama:latest` (amd64 and arm64), plus a `sha-<commit>` tag for pinning.
+On a server, use it instead of building:
+
+```yaml
+services:
+  yama:
+    image: ghcr.io/abluelark/yama:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      VITE_SUBSONIC_URL: http://gonic:80
+      VITE_SUBSONIC_USER: ${VITE_SUBSONIC_USER}
+      VITE_SUBSONIC_PASS: ${VITE_SUBSONIC_PASS}
+```
+
+Update with `docker compose pull && docker compose up -d`.
+
 The browser must read its credentials at runtime, so use a dedicated Subsonic account and HTTPS when exposing Yama beyond your trusted network. `/config.js` is served with `Cache-Control: no-store`; audio and API traffic stay same-origin through Nginx's `/rest` proxy.
 
 ## Commands
