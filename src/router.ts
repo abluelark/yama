@@ -6,7 +6,8 @@ export type Route =
   | { name: 'artists' }
   | { name: 'artist'; id: string }
   | { name: 'album'; id: string }
-  | { name: 'search' };
+  | { name: 'search' }
+  | { name: 'radio' };
 
 function decode(value: string): string {
   try {
@@ -19,6 +20,7 @@ function decode(value: string): string {
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'search') return { name: 'search' };
+  if (parts[0] === 'radio') return { name: 'radio' };
   if (parts[0] === 'albums') return { name: 'albums' };
   if (parts[0] === 'artists') return { name: 'artists' };
   if (parts[0] === 'artist' && parts[1]) return { name: 'artist', id: decode(parts[1]) };

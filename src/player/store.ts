@@ -1,9 +1,14 @@
 import { create } from 'zustand';
 import type { Song } from '../api/types';
+import type { GuideItem } from '../radio/guide';
+import { isReceptionMode } from '../radio/reception';
+import type { ReceptionMode } from '../radio/reception';
 import { loadPlayerSnapshot } from './persistence';
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 export type RepeatMode = 'off' | 'all' | 'one';
+/** In radio mode the queue holds the stations, and the current one plays live. */
+export type PlayerMode = 'library' | 'radio';
 
 interface PlayerState {
   queue: Song[];
@@ -18,6 +23,10 @@ interface PlayerState {
   muted: boolean;
   queueOpen: boolean;
   playbackError?: string;
+  mode: PlayerMode;
+  reception: ReceptionMode;
+  /** The current station's running order (empty until loaded, or for a station without one). */
+  radioGuide: GuideItem[];
 }
 
 function savedVolume(): number {
@@ -28,6 +37,17 @@ function savedVolume(): number {
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.8;
   } catch {
     return 0.8;
+  }
+}
+
+export const RECEPTION_STORAGE_KEY = 'yama-radio-reception';
+
+function savedReception(): ReceptionMode {
+  try {
+    const stored = localStorage.getItem(RECEPTION_STORAGE_KEY);
+    return isReceptionMode(stored) ? stored : 'fm';
+  } catch {
+    return 'fm';
   }
 }
 
@@ -45,6 +65,9 @@ export const usePlayerStore = create<PlayerState>(() => ({
   volume: savedVolume(),
   muted: false,
   queueOpen: false,
+  mode: persisted.mode === 'radio' ? 'radio' : 'library',
+  reception: savedReception(),
+  radioGuide: [],
 }));
 
 export function selectCurrentTrack(state: PlayerState): Song | undefined {

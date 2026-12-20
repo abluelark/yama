@@ -68,7 +68,45 @@ npm run --silent inspect:album > .debug/gta-vi.getAlbum.json
 - File-format/bitrate badges and a deterministic waveform-style seek control in Now Playing and the desktop player bar. The waveform is a lightweight visualization, not measured audio peaks; no audio file is downloaded or decoded to generate it.
 - A mobile layout with bottom navigation, a compact player with centered controls, safe-area support, and no volume slider (use the device's volume buttons).
 - A low-overhead ambient background: three colors are sampled once per album from a 24×24 thumbnail of the album's own cover, then rendered as static gradients with a tiny tiled noise texture. The UI accent follows the most chromatic cover color and is adjusted to at least 4.5:1 contrast against the dark canvas. The cover itself is not displayed in the background, and there is no animation loop or full-screen blur filter.
-- One `HTMLAudioElement`, owned exclusively by `src/player/engine.ts`, plus OS Media Session metadata and controls.
+- One `HTMLAudioElement`, owned exclusively by `src/player/engine.ts`, plus OS Media Session metadata and controls. Radio reception effects route that element through Web Audio, created only the first time an analog mode is used.
 - Space toggles playback when focus is not on an interactive control. Escape closes the queue or Now Playing view.
 
 The engine isolates audio-deck loading and volume/gain application so a second preloaded deck (gapless) and ReplayGain can be added later without moving playback logic into components.
+
+## Radio
+
+A gonic library whose name contains the word "radio" (for example `GONIC_MUSIC_PATH=...,Radio->/radio`) turns on the Radio page.
+Each station is one album holding a single long track, with the station logo as the album cover.
+Stations are kept out of Home, Albums, Artists, Search, Library Radio and the library selector.
+
+Every station is live.
+Its position is computed from the clock and a fixed per-station offset, so tuning in joins it where it is right now, and coming back to a station finds it where it would be had it kept playing.
+All devices hear the same moment, and nothing is stored.
+Pausing and resuming rejoins the station live.
+Previous and next change station, and nothing is scrobbled.
+
+Stations are streamed with `format=raw`, so gonic serves the original file with byte ranges and the live position is reachable at once.
+Use a format the browser can seek in, such as AAC in MP4 with the index at the front (`-movflags +faststart`).
+
+### Running order
+
+When a station's track has a lyrics tag in this format, Yama shows what is on air, its progress, and the next song:
+
+```
+H:MM:SS.s<TAB>kind<TAB>artist<TAB>title
+```
+
+One line per item, where `kind` is `song`, `ad`, `news`, `talk` or `jingle`.
+gonic returns lyrics without LRC timestamps verbatim, which is why the running order does not use `.lrc` files: gonic's LRC parser stops at 99 minutes.
+
+### Reception
+
+The reception setting (Hi-Fi, FM, AM, Shortwave) applies to radio playback only, and is remembered.
+
+- Hi-Fi plays the stream untouched.
+- FM band-limits to 30 Hz-15 kHz, adds broadcast compression, slightly narrows the stereo image, and adds faint hiss.
+- AM is mono, 150 Hz-4.5 kHz, more compressed and mildly saturated, with hiss and crackle.
+- Shortwave is mono, 350 Hz-2.7 kHz, noisy, fading in and out, with a drifting heterodyne whistle.
+
+The analog modes play a burst of tuning static when changing station.
+On mobile, background playback is most reliable in Hi-Fi, which does not use Web Audio until an analog mode has been chosen.

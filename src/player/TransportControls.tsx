@@ -12,6 +12,8 @@ export function TransportControls({ expanded = false }: TransportControlsProps) 
   const status = usePlayerStore((state) => state.status);
   const shuffleEnabled = usePlayerStore((state) => state.shuffleEnabled);
   const repeatMode = usePlayerStore((state) => state.repeatMode);
+  // Radio: previous/next change station; shuffle and repeat do not apply to a live broadcast.
+  const radio = usePlayerStore((state) => state.mode === 'radio');
   const playing = status === 'playing';
   const repeating = repeatMode !== 'off';
 
@@ -24,7 +26,7 @@ export function TransportControls({ expanded = false }: TransportControlsProps) 
 
   return (
     <div className={`flex items-center justify-center ${expanded ? 'gap-1 sm:gap-3' : 'gap-3 lg:gap-1.5'}`}>
-      <button
+      {!radio && <button
         type="button"
         onClick={player.toggleShuffle}
         disabled={!hasTrack}
@@ -34,8 +36,8 @@ export function TransportControls({ expanded = false }: TransportControlsProps) 
         title={shuffleEnabled ? 'Shuffle on' : 'Shuffle off'}
       >
         <Icon name="shuffle" className={toggleIcon} />
-      </button>
-      <button type="button" onClick={player.previous} disabled={!hasTrack} className={quiet} aria-label="Previous track">
+      </button>}
+      <button type="button" onClick={player.previous} disabled={!hasTrack} className={quiet} aria-label={radio ? 'Previous station' : 'Previous track'} title={radio ? 'Previous station' : undefined}>
         <Icon name="previous" className={skipIcon} />
       </button>
       <button
@@ -49,10 +51,10 @@ export function TransportControls({ expanded = false }: TransportControlsProps) 
           ? <span className={`${expanded ? 'size-5' : 'size-4'} animate-spin rounded-full border-2 border-canvas/30 border-t-canvas`} aria-label="Loading" />
           : <Icon name={playing ? 'pause' : 'play'} className={expanded ? 'size-6' : 'size-5'} />}
       </button>
-      <button type="button" onClick={player.next} disabled={!hasTrack} className={quiet} aria-label="Next track">
+      <button type="button" onClick={player.next} disabled={!hasTrack} className={quiet} aria-label={radio ? 'Next station' : 'Next track'} title={radio ? 'Next station' : undefined}>
         <Icon name="next" className={skipIcon} />
       </button>
-      <button
+      {!radio && <button
         type="button"
         onClick={player.toggleRepeat}
         disabled={!hasTrack}
@@ -65,7 +67,7 @@ export function TransportControls({ expanded = false }: TransportControlsProps) 
         {repeatMode === 'one' && (
           <span className="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-accent text-[0.6rem] leading-none font-bold text-canvas">1</span>
         )}
-      </button>
+      </button>}
     </div>
   );
 }

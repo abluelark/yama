@@ -46,6 +46,15 @@ export function updateMediaMetadata(track: Song): void {
   });
 }
 
+/** A live station: the item on air as the title, the station as the album, the station logo as artwork. */
+export function updateRadioMetadata(station: Song, title: string, artist: string, stationName: string): void {
+  if (!supported) return;
+  const artwork = station.coverArt
+    ? [{ src: new URL(subsonicApi.coverArt(station.coverArt, 600), window.location.origin).href, sizes: '600x600' }]
+    : [];
+  navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: stationName, artwork });
+}
+
 export function updateMediaPlaybackState(status: PlaybackStatus | 'none'): void {
   if (!supported) return;
   navigator.mediaSession.playbackState = status === 'playing' ? 'playing' : status === 'paused' ? 'paused' : 'none';

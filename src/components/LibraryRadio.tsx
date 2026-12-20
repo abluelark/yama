@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { subsonicApi } from '../api/client';
-import { useActiveLibraryId } from '../api/queries';
+import { useActiveLibraryId, useRadioSongFilter } from '../api/queries';
 import { player } from '../player/controller';
 import { RAIL_ITEM_WIDTH } from './AlbumRail';
 import { Icon } from './Icon';
@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 /** A tile that matches the album artwork in the rails above it. */
 export function LibraryRadio() {
   const libraryId = useActiveLibraryId();
+  const musicOnly = useRadioSongFilter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -15,7 +16,7 @@ export function LibraryRadio() {
     setPending(true);
     setError(undefined);
     try {
-      const songs = await subsonicApi.getRandomSongs(100, libraryId);
+      const songs = musicOnly(await subsonicApi.getRandomSongs(100, libraryId));
       if (songs.length === 0) throw new Error('No songs were returned for Library Radio.');
       player.shuffleTracks(songs);
     } catch (cause) {

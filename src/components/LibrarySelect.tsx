@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useActiveLibraryId, useMusicFolders } from '../api/queries';
+import { useActiveLibraryId, useLibraryFolders } from '../api/queries';
 import { selectLibrary } from '../library/store';
 import { Icon } from './Icon';
 
@@ -15,7 +15,7 @@ interface LibraryOption {
 
 /** Hidden unless the server offers a choice of libraries. */
 export function LibrarySelect({ className = '' }: { className?: string }) {
-  const { data: folders } = useMusicFolders();
+  const { data: folders } = useLibraryFolders();
   const activeId = useActiveLibraryId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);

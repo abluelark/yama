@@ -14,22 +14,28 @@ import { player } from './player/controller';
 import { NowPlaying } from './player/NowPlaying';
 import { PlayerBar } from './player/PlayerBar';
 import { QueuePanel } from './player/QueuePanel';
+import { useRadioFolder } from './radio/library';
+import { RadioPage } from './radio/RadioPage';
 import { useRoute } from './router';
 import type { Route } from './router';
 
-type Section = 'home' | 'albums' | 'artists' | 'search';
+type Section = 'home' | 'albums' | 'artists' | 'radio' | 'search';
 
 const navigation: Array<{ label: string; href: string; icon: IconName; section: Section }> = [
   { label: 'Home', href: '#/', icon: 'home', section: 'home' },
   { label: 'Albums', href: '#/albums', icon: 'album', section: 'albums' },
   { label: 'Artists', href: '#/artists', icon: 'artists', section: 'artists' },
+  { label: 'Radio', href: '#/radio', icon: 'radio', section: 'radio' },
   { label: 'Search', href: '#/search', icon: 'search', section: 'search' },
 ];
 
 function Navigation({ route, mobile = false }: { route: Route; mobile?: boolean }) {
+  // Radio appears only when the server has a radio library.
+  const hasRadio = useRadioFolder() !== undefined;
+  const items = navigation.filter((item) => item.section !== 'radio' || hasRadio);
   return (
-    <nav className={mobile ? 'grid grid-cols-4 gap-1' : 'space-y-1'} aria-label="Library navigation">
-      {navigation.map((item) => {
+    <nav className={mobile ? `grid gap-1 ${items.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}` : 'space-y-1'} aria-label="Library navigation">
+      {items.map((item) => {
         const active = item.section === 'albums'
           ? route.name === 'albums' || route.name === 'album'
           : item.section === 'artists'
@@ -60,6 +66,7 @@ function CurrentPage({ route }: { route: Route }) {
     case 'artist': return <ArtistPage id={route.id} />;
     case 'album': return <AlbumPage id={route.id} />;
     case 'search': return <SearchPage />;
+    case 'radio': return <RadioPage />;
     default: return <HomePage />;
   }
 }

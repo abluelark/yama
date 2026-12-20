@@ -2,6 +2,10 @@ import type { Song } from '../api/types';
 import { CoverArt } from '../components/CoverArt';
 import { Icon } from '../components/Icon';
 import { QualityBadge } from '../components/QualityBadge';
+import { useTunedStation } from '../radio/hooks';
+import type { OnAir } from '../radio/hooks';
+import { stationName } from '../radio/library';
+import { LiveBadge, ReceptionControl } from '../radio/ReceptionControl';
 import { player } from './controller';
 import { selectCurrentTrack, usePlayerStore } from './store';
 import { TransportControls } from './TransportControls';
@@ -70,7 +74,30 @@ function TrackInfo({ track, onExpand }: { track?: Song; onExpand: () => void }) 
   );
 }
 
+/** A live station: the item on air, then the station itself. */
+function StationInfo({ station, onAir, onExpand }: { station: Song; onAir: OnAir; onExpand: () => void }) {
+  const name = stationName(station);
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <button type="button" onClick={onExpand} className="shrink-0 cursor-pointer rounded-md" aria-label="Open now playing" title="Open now playing">
+        <CoverArt id={station.coverArt} size={300} eager alt={`${name} logo`} className="size-12 rounded-md object-cover md:size-14" />
+      </button>
+      <div className="min-w-0">
+        <button type="button" onClick={onExpand} className="block max-w-full text-left" aria-label={`Open now playing: ${onAir.title}`} title="Open now playing">
+          <span className="block truncate text-xs font-medium hover:text-accent sm:text-sm">{onAir.title}</span>
+        </button>
+        <p className="mt-0.5 truncate text-[0.65rem] text-muted sm:text-xs">{onAir.subtitle}</p>
+        <div className="mt-0.5 truncate text-[0.6rem] sm:text-[0.68rem]">
+          <a href="#/radio" className="text-muted/75 hover:text-accent" title="Show all stations">{name}</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PlayerBar({ onExpand }: PlayerBarProps) {
+  const { station, onAir } = useTunedStation();
+  const status = usePlayerStore((state) => state.status);
   const track = usePlayerStore(selectCurrentTrack);
   const currentTime = usePlayerStore((state) => state.currentTime);
   const duration = usePlayerStore((state) => state.duration);
@@ -78,7 +105,10 @@ export function PlayerBar({ onExpand }: PlayerBarProps) {
   const queueOpen = usePlayerStore((state) => state.queueOpen);
   const playbackError = usePlayerStore((state) => state.playbackError);
 
-  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  // On the radio, the bar shows how far into the item on air the broadcast is.
+  const progress = onAir
+    ? (onAir.length > 0 ? Math.min(100, (onAir.elapsed / onAir.length) * 100) : 0)
+    : duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     // With nothing playing, leave the space to the library on small screens.
@@ -88,9 +118,11 @@ export function PlayerBar({ onExpand }: PlayerBarProps) {
         <div className="h-full bg-accent" style={{ width: `${progress}%` }} />
       </div>
       <div className="player-grid items-center gap-x-2 gap-y-1 lg:gap-x-4 xl:gap-x-5">
-        <div className="player-info min-w-0"><TrackInfo track={track} onExpand={onExpand} /></div>
+        <div className="player-info min-w-0">
+          {station && onAir ? <StationInfo station={station} onAir={onAir} onExpand={onExpand} /> : <TrackInfo track={track} onExpand={onExpand} />}
+        </div>
         <div className="player-controls flex justify-center lg:justify-start"><TransportControls /></div>
-        <button
+        {!station && <button
           type="button"
           onClick={player.toggleQueue}
           className={`player-queue flex min-h-10 items-center gap-1 rounded-full px-2 text-xs transition hover:bg-raised/70 ${queueOpen ? 'text-accent' : 'text-muted hover:text-ink'}`}
@@ -100,16 +132,23 @@ export function PlayerBar({ onExpand }: PlayerBarProps) {
         >
           <Icon name="queue" className="size-5" />
           <span>{queueLength}</span>
-        </button>
+        </button>}
         <div className="player-waveform min-w-0">
-          <WaveformSeekBar
-            trackId={track?.id ?? 'empty'}
-            currentTime={currentTime}
-            duration={track ? duration : 0}
-            onSeek={player.seekTo}
-          />
+          {station ? (
+            <div className="flex min-w-0 items-center gap-3">
+              <LiveBadge playing={status === 'playing'} />
+              <ReceptionControl compact className="min-w-0" />
+            </div>
+          ) : (
+            <WaveformSeekBar
+              trackId={track?.id ?? 'empty'}
+              currentTime={currentTime}
+              duration={track ? duration : 0}
+              onSeek={player.seekTo}
+            />
+          )}
         </div>
-        <div className="player-quality">{track && <QualityBadge track={track} />}</div>
+        <div className="player-quality">{track && !station && <QualityBadge track={track} />}</div>
         <div className="player-volume"><VolumeControl /></div>
         <div className="player-expand">
           <button

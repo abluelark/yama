@@ -11,6 +11,7 @@ import type {
   ArtistResponse,
   ArtistsResponse,
   Disc,
+  LyricsListResponse,
   MusicFolder,
   MusicFoldersResponse,
   PingResponse,
@@ -20,6 +21,7 @@ import type {
   SearchResponse,
   SearchResults,
   Song,
+  StructuredLyrics,
   SubsonicResponse,
 } from './types';
 
@@ -235,7 +237,14 @@ export const subsonicApi = {
     return apiUrl('getCoverArt', { id, size });
   },
 
-  stream(id: string): string {
-    return apiUrl('stream', { id });
+  /** OpenSubsonic songLyrics; an empty list when the server has none for the song. */
+  async getLyricsBySongId(id: string): Promise<StructuredLyrics[]> {
+    const response = await request<LyricsListResponse>('getLyricsBySongId', { id });
+    return response.lyricsList?.structuredLyrics ?? [];
+  },
+
+  /** `raw` asks for the original file, which the server serves with byte ranges (seekable). */
+  stream(id: string, { raw = false }: { raw?: boolean } = {}): string {
+    return apiUrl('stream', raw ? { id, format: 'raw' } : { id });
   },
 };
