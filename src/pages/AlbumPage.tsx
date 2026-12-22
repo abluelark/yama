@@ -3,6 +3,9 @@ import { CoverArt } from '../components/CoverArt';
 import { Icon } from '../components/Icon';
 import { AlbumActionMenu, TrackActionMenu } from '../components/MediaActionMenu';
 import { PageState } from '../components/PageState';
+import { PlayButtons } from '../components/PlayButtons';
+import { FavoriteButton } from '../favorites/FavoriteButton';
+import { useFavoriteIds } from '../favorites/useFavorite';
 import { player } from '../player/controller';
 import { selectCurrentTrack, usePlayerStore } from '../player/store';
 import { formatDuration, formatTime } from '../utils/format';
@@ -14,6 +17,7 @@ interface AlbumPageProps {
 export function AlbumPage({ id }: AlbumPageProps) {
   const { data: album, isPending, error } = useAlbum(id);
   const currentTrackId = usePlayerStore((state) => selectCurrentTrack(state)?.id);
+  const favorites = useFavoriteIds('song');
 
   if (isPending || error) return <PageState error={error} />;
   if (!album) return <PageState empty="Album not found." />;
@@ -51,22 +55,8 @@ export function AlbumPage({ id }: AlbumPageProps) {
           </p>
           <p className="mt-1 text-xs text-muted">{album.songCount} tracks · {formatDuration(album.duration)}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => player.playTracks(tracks)}
-              disabled={tracks.length === 0}
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 sm:px-5 text-xs font-semibold text-canvas transition hover:bg-ink disabled:opacity-40"
-            >
-              <Icon name="play" className="size-4" /> Play album
-            </button>
-            <button
-              type="button"
-              onClick={() => player.shuffleTracks(tracks)}
-              disabled={tracks.length < 2}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-panel/40 px-4 py-2.5 sm:px-5 text-xs font-semibold transition hover:border-accent/50 hover:text-accent disabled:opacity-40"
-            >
-              <Icon name="shuffle" className="size-4" /> Shuffle
-            </button>
+            <PlayButtons tracks={tracks} label="Play album" />
+            <FavoriteButton kind="album" item={album} />
             <AlbumActionMenu album={album} />
           </div>
         </div>
@@ -111,6 +101,7 @@ export function AlbumPage({ id }: AlbumPageProps) {
                       <span className="hidden truncate text-xs text-muted sm:block">{track.displayArtist ?? track.artist}</span>
                       <span className="pl-2 font-mono text-xs text-muted tabular-nums">{formatTime(track.duration)}</span>
                     </button>
+                    {favorites.has(track.id) && <Icon name="heartFilled" className="size-3.5 shrink-0 text-accent" />}
                     <TrackActionMenu tracks={tracks} index={trackIndex} fallbackArtistId={album.artistId} />
                   </li>
                 );

@@ -162,6 +162,23 @@ export interface Playlist {
   coverArt?: string;
 }
 
+/** A playlist with its tracks in order; the same track may appear more than once. */
+export interface PlaylistDetails extends Playlist {
+  tracks: Song[];
+}
+
+/** Favorites, called starred items by Subsonic. */
+export interface Starred {
+  artists: Artist[];
+  albums: Album[];
+  songs: Song[];
+}
+
+export interface StarTarget {
+  kind: 'artist' | 'album' | 'song';
+  id: string;
+}
+
 export interface MusicFolder {
   id: string;
   name: string;
@@ -211,7 +228,11 @@ export interface PlaylistsResponse extends BaseResponse {
 }
 
 export interface PlaylistResponse extends BaseResponse {
-  playlist?: Playlist;
+  playlist?: Playlist & { entry?: Song[] };
+}
+
+export interface StarredResponse extends BaseResponse {
+  starred2?: { artist?: ApiArtist[]; album?: ApiAlbum[]; song?: Song[] };
 }
 
 export interface SearchResponse extends BaseResponse {
@@ -250,6 +271,7 @@ export type SubsonicResponse =
   | RandomSongsResponse
   | PlaylistsResponse
   | PlaylistResponse
+  | StarredResponse
   | SearchResponse
   | LyricsListResponse;
 

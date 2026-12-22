@@ -8,7 +8,7 @@ Requires Node.js 22.12+ (or 20.19+) and npm. On this machine, Node is installed 
 
 ```sh
 cp .env.example .env.local
-# Edit .env.local with your server URL and credentials.
+# Edit .env.local with your server URL.
 npm install
 npm run dev
 ```
@@ -17,7 +17,7 @@ Open the local URL printed by Vite. `.env.local` is gitignored. The browser only
 
 ## Docker
 
-The multi-stage image builds Yama with Node, then serves it from a small Nginx image. No credentials are baked into the image. At startup, Nginx receives `VITE_SUBSONIC_URL` and the entrypoint generates `/config.js` from `VITE_SUBSONIC_USER` and `VITE_SUBSONIC_PASS`.
+The multi-stage image builds Yama with Node, then serves it from a small Nginx image. No credentials are baked into the image. At startup, Nginx receives `VITE_SUBSONIC_URL`, and the entrypoint generates `/config.js` from `VITE_SUBSONIC_USER` and `VITE_SUBSONIC_PASS` if they are set.
 
 ```sh
 cp .env.example .env.local
@@ -48,13 +48,22 @@ services:
       - "8080:80"
     environment:
       VITE_SUBSONIC_URL: http://gonic:80
-      VITE_SUBSONIC_USER: ${VITE_SUBSONIC_USER}
-      VITE_SUBSONIC_PASS: ${VITE_SUBSONIC_PASS}
 ```
 
 Update with `docker compose pull && docker compose up -d`.
 
-The browser must read its credentials at runtime, so use a dedicated Subsonic account and HTTPS when exposing Yama beyond your trusted network. `/config.js` is served with `Cache-Control: no-store`; audio and API traffic stay same-origin through Nginx's `/rest` proxy.
+Audio and API traffic stay same-origin through Nginx's `/rest` proxy.
+
+### Signing in
+
+Without `VITE_SUBSONIC_USER` and `VITE_SUBSONIC_PASS`, everyone signs in with their own server account.
+The browser keeps a salted token, never the password, until you sign out or the password changes.
+The token still gives access to the account, so use HTTPS beyond a trusted network.
+
+With both set, Yama opens straight into that account and has no sign-in page.
+The browser has to read the login from `/config.js`, so **anyone who can open Yama can read the password**.
+Use this only on a trusted network, with a dedicated account.
+To switch to signing in, remove both variables and recreate the container.
 
 ## Commands
 
@@ -62,6 +71,7 @@ The browser must read its credentials at runtime, so use a dedicated Subsonic ac
 npm run dev          # Development server
 npm run build        # Strict TypeScript check + production build
 npm run preview      # Preview the production build
+npm test             # Unit tests
 npm run inspect:album
 ```
 
@@ -83,15 +93,17 @@ npm run --silent inspect:album > .debug/gta-vi.getAlbum.json
 - Support for multiple libraries on one server. When the server has two or more music folders (multiple `music-path` values in gonic), a library selector filters Home, Albums, Artists, Search, and Library Radio. The choice is remembered. Individual artist pages still include albums from every library because the Subsonic API cannot filter them.
 - Plays are reported to the server once per listen, after half the track or four minutes of listening. Skipping ahead does not count. This updates Recently played and any scrobbling service linked to your account on the server.
 - Vertical three-dot menus on artists, albums, and tracks, including Home and grid cards, with the same play, shuffle, add to queue, add to playlist, and go to artist options. The playlist picker supports existing playlists and creating new ones.
-- The queue and current track persist across refreshes (restored paused, without autoplay), including shuffle/repeat modes and original queue order. The queue can be cleared from its panel.
+- Playlists: play, shuffle, rename, and delete them, and remove tracks. Removing is refused when the playlist lists files that are missing from the library, because the server's positions would then point at a different track.
+- Favorites for songs, albums, and artists, stored on the server and shared with the iOS app.
+- The queue, current track, and position in it persist across refreshes (restored paused, without autoplay), including shuffle/repeat modes and original queue order. Queue tracks can be reordered by dragging or with the arrow keys, removed, and added to play next.
+- Near-gapless playback: the next song is buffered in a second audio element and started as the current one ends. Browsers that only allow one element to play (such as Safari on iPhone) fall back to loading songs one after another.
+- Loudness leveling (Off, Track, Album, Automatic) from ReplayGain tags, or measured in the browser (EBU R128, the same as the iOS app) for songs without them. Measuring downloads each untagged song once more, only on desktop, and is remembered. Quiet songs can only be raised as far as the volume slider leaves room.
 - Full-screen Now Playing view with large artwork, playback controls, quality badge, desktop volume, queue access, and up/down arrow or Escape navigation.
 - File-format/bitrate badges and a deterministic waveform-style seek control in Now Playing and the desktop player bar. The waveform is a lightweight visualization, not measured audio peaks; no audio file is downloaded or decoded to generate it.
 - A mobile layout with bottom navigation, a compact player with centered controls, safe-area support, and no volume slider (use the device's volume buttons).
 - A low-overhead ambient background: three colors are sampled once per album from a 24×24 thumbnail of the album's own cover, then rendered as static gradients with a tiny tiled noise texture. The UI accent follows the most chromatic cover color and is adjusted to at least 4.5:1 contrast against the dark canvas. The cover itself is not displayed in the background, and there is no animation loop or full-screen blur filter.
-- One `HTMLAudioElement`, owned exclusively by `src/player/engine.ts`, plus OS Media Session metadata and controls. Radio reception effects route that element through Web Audio, created only the first time an analog mode is used.
+- Two `HTMLAudioElement`s that take turns, owned exclusively by `src/player/engine.ts`, plus OS Media Session metadata and controls. Radio always plays on the first, and its reception effects route that element through Web Audio, created only the first time an analog mode is used.
 - Space toggles playback when focus is not on an interactive control. Escape closes the queue or Now Playing view.
-
-The engine isolates audio-deck loading and volume/gain application so a second preloaded deck (gapless) and ReplayGain can be added later without moving playback logic into components.
 
 ## Radio
 

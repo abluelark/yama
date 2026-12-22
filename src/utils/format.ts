@@ -21,6 +21,10 @@ export function formatQuality(track: { suffix?: string; contentType?: string; bi
   return track.bitRate && !LOSSLESS_FORMATS.has(format) ? `${format} ${track.bitRate} kbps` : format;
 }
 
+export function formatCount(count: number, noun: string): string {
+  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`;
+}
+
 export function formatDuration(value = 0): string {
   const minutes = Math.max(0, Math.round(value / 60));
   const hours = Math.floor(minutes / 60);

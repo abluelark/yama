@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SignInPage } from './auth/SignInPage';
+import { SignOutButton } from './auth/SignOutButton';
+import { useAuthStore } from './auth/session';
 import { AmbientBackground } from './components/AmbientBackground';
 import { ConnectionStatus } from './components/ConnectionStatus';
 import { Icon } from './components/Icon';
@@ -8,7 +11,10 @@ import { AlbumPage } from './pages/AlbumPage';
 import { AlbumsPage } from './pages/AlbumsPage';
 import { ArtistPage } from './pages/ArtistPage';
 import { ArtistsPage } from './pages/ArtistsPage';
+import { FavoritesPage } from './pages/FavoritesPage';
 import { HomePage } from './pages/HomePage';
+import { PlaylistPage } from './pages/PlaylistPage';
+import { PlaylistsPage } from './pages/PlaylistsPage';
 import { SearchPage } from './pages/SearchPage';
 import { player } from './player/controller';
 import { NowPlaying } from './player/NowPlaying';
@@ -19,12 +25,13 @@ import { RadioPage } from './radio/RadioPage';
 import { useRoute } from './router';
 import type { Route } from './router';
 
-type Section = 'home' | 'albums' | 'artists' | 'radio' | 'search';
+type Section = 'home' | 'albums' | 'artists' | 'playlists' | 'radio' | 'search';
 
 const navigation: Array<{ label: string; href: string; icon: IconName; section: Section }> = [
   { label: 'Home', href: '#/', icon: 'home', section: 'home' },
   { label: 'Albums', href: '#/albums', icon: 'album', section: 'albums' },
   { label: 'Artists', href: '#/artists', icon: 'artists', section: 'artists' },
+  { label: 'Playlists', href: '#/playlists', icon: 'playlist', section: 'playlists' },
   { label: 'Radio', href: '#/radio', icon: 'radio', section: 'radio' },
   { label: 'Search', href: '#/search', icon: 'search', section: 'search' },
 ];
@@ -34,20 +41,22 @@ function Navigation({ route, mobile = false }: { route: Route; mobile?: boolean 
   const hasRadio = useRadioFolder() !== undefined;
   const items = navigation.filter((item) => item.section !== 'radio' || hasRadio);
   return (
-    <nav className={mobile ? `grid gap-1 ${items.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}` : 'space-y-1'} aria-label="Library navigation">
+    <nav className={mobile ? `grid gap-0.5 ${items.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}` : 'space-y-1'} aria-label="Library navigation">
       {items.map((item) => {
         const active = item.section === 'albums'
           ? route.name === 'albums' || route.name === 'album'
           : item.section === 'artists'
             ? route.name === 'artists' || route.name === 'artist'
-            : route.name === item.section;
+            : item.section === 'playlists'
+              ? route.name === 'playlists' || route.name === 'playlist' || route.name === 'favorites'
+              : route.name === item.section;
         return (
           <a
             key={item.href}
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={`flex items-center rounded-lg font-medium transition ${
-              mobile ? 'min-h-12 flex-col justify-center gap-1 px-2 py-1 text-[0.68rem]' : 'gap-3 px-3 py-2.5 text-sm'
+              mobile ? 'min-h-12 flex-col justify-center gap-1 px-0.5 py-1 text-[0.65rem]' : 'gap-3 px-3 py-2.5 text-sm'
             } ${active ? 'bg-raised/85 text-ink' : 'text-muted hover:bg-panel/60 hover:text-ink'}`}
           >
             <Icon name={item.icon} className={`size-5 ${active ? 'text-accent' : ''}`} />
@@ -65,6 +74,9 @@ function CurrentPage({ route }: { route: Route }) {
     case 'artists': return <ArtistsPage />;
     case 'artist': return <ArtistPage id={route.id} />;
     case 'album': return <AlbumPage id={route.id} />;
+    case 'playlists': return <PlaylistsPage />;
+    case 'playlist': return <PlaylistPage key={route.id} id={route.id} />;
+    case 'favorites': return <FavoritesPage />;
     case 'search': return <SearchPage />;
     case 'radio': return <RadioPage />;
     default: return <HomePage />;
@@ -72,6 +84,11 @@ function CurrentPage({ route }: { route: Route }) {
 }
 
 export default function App() {
+  const signedIn = useAuthStore((state) => state.session !== undefined);
+  return signedIn ? <Player /> : <SignInPage />;
+}
+
+function Player() {
   const route = useRoute();
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const openNowPlaying = useCallback(() => {
@@ -109,6 +126,7 @@ export default function App() {
         <Navigation route={route} />
         <div className="mt-auto px-3">
           <ConnectionStatus />
+          <SignOutButton />
         </div>
       </aside>
 
@@ -117,7 +135,10 @@ export default function App() {
           <div className="flex min-h-10 items-center justify-between gap-3">
             <a href="#/" className="text-xs font-bold tracking-[0.2em] uppercase">Yama<span className="text-accent">.</span></a>
             <LibrarySelect className="max-w-44 flex-1" />
-            <ConnectionStatus compact />
+            <div className="flex items-center gap-1">
+              <ConnectionStatus compact />
+              <SignOutButton compact />
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-[1600px] px-4 pt-7 pb-60 sm:px-7 sm:pt-9 lg:px-10 lg:pb-32">

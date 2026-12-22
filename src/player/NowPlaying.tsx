@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { CoverArt } from '../components/CoverArt';
 import { Icon } from '../components/Icon';
 import { QualityBadge } from '../components/QualityBadge';
+import { FavoriteButton } from '../favorites/FavoriteButton';
+import { LevelingControl } from '../loudness/LevelingControl';
 import { useTunedStation } from '../radio/hooks';
 import type { OnAir } from '../radio/hooks';
 import { stationName } from '../radio/library';
@@ -160,7 +162,7 @@ export function NowPlaying({ open, onClose }: NowPlayingProps) {
               <TransportControls expanded />
             </div>
 
-            <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 lg:mx-0 lg:mt-7">
+            <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-2 lg:mx-0 lg:mt-7 lg:max-w-none">
               <QualityBadge track={track} />
               <button
                 type="button"
@@ -172,6 +174,8 @@ export function NowPlaying({ open, onClose }: NowPlayingProps) {
               >
                 <Icon name="queue" className="size-5" /> Queue
               </button>
+              <FavoriteButton kind="song" item={track} />
+              <LevelingControl />
               <VolumeControl expanded />
             </div>
             {playbackError && <p className="mt-4 text-xs text-red-300" role="alert">{playbackError}</p>}

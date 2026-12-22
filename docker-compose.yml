@@ -9,5 +9,6 @@ services:
       - "8080:80"
     environment:
       VITE_SUBSONIC_URL: ${VITE_SUBSONIC_URL:?VITE_SUBSONIC_URL is required}
-      VITE_SUBSONIC_USER: ${VITE_SUBSONIC_USER:?VITE_SUBSONIC_USER is required}
-      VITE_SUBSONIC_PASS: ${VITE_SUBSONIC_PASS:?VITE_SUBSONIC_PASS is required}
+      # Leave both empty to have everyone sign in with their own account.
+      VITE_SUBSONIC_USER: ${VITE_SUBSONIC_USER:-}
+      VITE_SUBSONIC_PASS: ${VITE_SUBSONIC_PASS:-}

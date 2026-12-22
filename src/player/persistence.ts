@@ -1,6 +1,7 @@
 import type { Song } from '../api/types';
 
 const STORAGE_KEY = 'yama-player-queue-v1';
+const POSITION_KEY = 'yama-player-position-v1';
 const LEGACY_STORAGE_KEY = 'subsonic-player-queue-v1';
 
 export interface PlayerSnapshot {
@@ -41,6 +42,7 @@ function compactSong(song: Song): Song {
     bitRate: song.bitRate,
     bitDepth: song.bitDepth,
     samplingRate: song.samplingRate,
+    replayGain: song.replayGain,
   };
 }
 
@@ -91,9 +93,31 @@ export function savePlayerSnapshot(snapshot: PlayerSnapshot): void {
   }
 }
 
+/** Kept apart from the queue, because it is saved every few seconds while playing. */
+export function savePlayerPosition(songId: string, position: number): void {
+  try {
+    localStorage.setItem(POSITION_KEY, JSON.stringify({ songId, position }));
+  } catch {
+    // Playback simply restarts from the beginning of the song next time.
+  }
+}
+
+/** Where `songId` was left, or 0 when it was not the last song playing. */
+export function loadPlayerPosition(songId: string | undefined, duration = Infinity): number {
+  if (!songId) return 0;
+  try {
+    const value = JSON.parse(localStorage.getItem(POSITION_KEY) ?? 'null') as { songId?: unknown; position?: unknown } | null;
+    if (value?.songId !== songId || typeof value.position !== 'number' || !Number.isFinite(value.position)) return 0;
+    return value.position > 0 && value.position < duration ? value.position : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function clearPlayerSnapshot(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(POSITION_KEY);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // Nothing else is required when storage is unavailable.

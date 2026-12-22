@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { subsonicApi } from '../api/client';
-import { queryKeys } from '../api/queries';
+import { queryKeys, usePlaylists } from '../api/queries';
 import type { Song } from '../api/types';
 import { Icon } from './Icon';
 
@@ -12,10 +12,7 @@ interface PlaylistPickerProps {
 
 export function PlaylistPicker({ tracks, onClose }: PlaylistPickerProps) {
   const queryClient = useQueryClient();
-  const { data: playlists, isPending, error: loadError } = useQuery({
-    queryKey: queryKeys.playlists,
-    queryFn: subsonicApi.getPlaylists,
-  });
+  const { data: playlists, isPending, error: loadError } = usePlaylists();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string>();
