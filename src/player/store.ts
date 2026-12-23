@@ -3,7 +3,7 @@ import type { Song } from '../api/types';
 import type { GuideItem } from '../radio/guide';
 import { isReceptionMode } from '../radio/reception';
 import type { ReceptionMode } from '../radio/reception';
-import { loadPlayerSnapshot } from './persistence';
+import { loadPlayerPosition, loadPlayerSnapshot } from './persistence';
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -52,6 +52,7 @@ function savedReception(): ReceptionMode {
 }
 
 const persisted = loadPlayerSnapshot();
+const persistedTrack = persisted.queue[persisted.currentIndex];
 
 export const usePlayerStore = create<PlayerState>(() => ({
   queue: persisted.queue,
@@ -60,8 +61,9 @@ export const usePlayerStore = create<PlayerState>(() => ({
   shuffleEnabled: persisted.shuffleEnabled,
   repeatMode: persisted.repeatMode,
   status: persisted.queue.length > 0 ? 'paused' : 'idle',
-  currentTime: 0,
-  duration: persisted.queue[persisted.currentIndex]?.duration ?? 0,
+  // A station rejoins its broadcast live, so only songs resume where they were left.
+  currentTime: persisted.mode === 'radio' ? 0 : loadPlayerPosition(persistedTrack?.id, persistedTrack?.duration),
+  duration: persistedTrack?.duration ?? 0,
   volume: savedVolume(),
   muted: false,
   queueOpen: false,

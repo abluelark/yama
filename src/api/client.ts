@@ -1,5 +1,5 @@
-import md5 from 'js-md5';
-import { getSubsonicCredentials } from '../config';
+import { clearSession, useAuthStore } from '../auth/session';
+import type { Session } from '../auth/session';
 import type {
   Album,
   AlbumListResponse,
@@ -15,12 +15,17 @@ import type {
   MusicFolder,
   MusicFoldersResponse,
   PingResponse,
+  Playlist,
+  PlaylistDetails,
   PlaylistResponse,
   PlaylistsResponse,
   RandomSongsResponse,
   SearchResponse,
   SearchResults,
   Song,
+  Starred,
+  StarredResponse,
+  StarTarget,
   StructuredLyrics,
   SubsonicResponse,
 } from './types';
@@ -28,6 +33,7 @@ import type {
 const API_VERSION = '1.16.1';
 const CLIENT_NAME = 'yama';
 const API_ROOT = '/rest';
+const WRONG_CREDENTIALS = 40;
 
 type QueryValue = string | number | readonly (string | number)[];
 type QueryParameters = Record<string, QueryValue>;
@@ -42,27 +48,14 @@ export class SubsonicApiError extends Error {
   }
 }
 
-function requireCredential(value: string | undefined, name: string): string {
-  if (!value) throw new SubsonicApiError(`Missing ${name}. Check the runtime configuration or .env.local file.`);
-  return value;
-}
-
-function randomSalt(): string {
-  const bytes = new Uint8Array(12);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 /** Relative URLs keep development traffic on Vite's origin so its /rest proxy handles CORS. */
-export function apiUrl(endpoint: string, parameters: QueryParameters = {}): string {
-  const credentials = getSubsonicCredentials();
-  const user = requireCredential(credentials.user, 'VITE_SUBSONIC_USER');
-  const password = requireCredential(credentials.password, 'VITE_SUBSONIC_PASS');
-  const salt = randomSalt();
+export function apiUrl(endpoint: string, parameters: QueryParameters = {}, session?: Session): string {
+  const auth = session ?? useAuthStore.getState().session;
+  if (!auth) throw new SubsonicApiError('You are signed out.');
   const query = new URLSearchParams({
-    u: user,
-    t: md5(password + salt),
-    s: salt,
+    u: auth.user,
+    t: auth.token,
+    s: auth.salt,
     v: API_VERSION,
     c: CLIENT_NAME,
     f: 'json',
@@ -81,10 +74,12 @@ export function apiUrl(endpoint: string, parameters: QueryParameters = {}): stri
 async function request<T extends SubsonicResponse>(
   endpoint: string,
   parameters: QueryParameters = {},
+  session?: Session,
 ): Promise<T> {
+  const url = apiUrl(endpoint, parameters, session);
   let response: Response;
   try {
-    response = await fetch(apiUrl(endpoint, parameters));
+    response = await fetch(url);
   } catch (error) {
     throw new SubsonicApiError(error instanceof Error ? error.message : 'Could not reach the server.');
   }
@@ -95,6 +90,8 @@ async function request<T extends SubsonicResponse>(
   const result = body['subsonic-response'];
   if (!result) throw new SubsonicApiError('The server returned an invalid Subsonic response.');
   if (result.status === 'failed') {
+    // A saved session stops working when the password changes. Sign-in attempts report their own errors.
+    if (result.error?.code === WRONG_CREDENTIALS && !session) clearSession('Your session is no longer valid. Sign in again.');
     throw new SubsonicApiError(result.error?.message ?? 'The Subsonic request failed.', result.error?.code);
   }
   return result;
@@ -140,8 +137,9 @@ export function modelDiscs(songs: Song[], discTitles: Album['discTitles'] = []):
 }
 
 export const subsonicApi = {
-  async ping(): Promise<PingResponse> {
-    return request<PingResponse>('ping');
+  /** Pass a session to check it before it is saved. */
+  async ping(session?: Session): Promise<PingResponse> {
+    return request<PingResponse>('ping', {}, session);
   },
 
   async getMusicFolders(): Promise<MusicFolder[]> {
@@ -196,9 +194,41 @@ export const subsonicApi = {
     return { ...details, discs: modelDiscs(song, details.discTitles) };
   },
 
-  async getPlaylists() {
+  async getPlaylists(): Promise<Playlist[]> {
     const response = await request<PlaylistsResponse>('getPlaylists');
     return response.playlists?.playlist ?? [];
+  },
+
+  async getPlaylist(id: string): Promise<PlaylistDetails> {
+    const response = await request<PlaylistResponse>('getPlaylist', { id });
+    if (!response.playlist) throw new SubsonicApiError('The playlist was not found.');
+    const { entry = [], ...details } = response.playlist;
+    return { ...details, tracks: entry };
+  },
+
+  async renamePlaylist(playlistId: string, name: string): Promise<void> {
+    await request<PingResponse>('updatePlaylist', { playlistId, name });
+  },
+
+  async deletePlaylist(id: string): Promise<void> {
+    await request<PingResponse>('deletePlaylist', { id });
+  },
+
+  /**
+   * Remove one track by its place in the playlist. The server counts places in its stored list,
+   * which includes files that are missing from the library, but leaves those out of what it
+   * returns. So check first that both lists agree, or another track could be removed instead.
+   */
+  async removeFromPlaylist(playlistId: string, index: number, songId: string): Promise<void> {
+    const [stored, current] = await Promise.all([subsonicApi.getPlaylists(), subsonicApi.getPlaylist(playlistId)]);
+    const storedCount = stored.find((playlist) => playlist.id === playlistId)?.songCount;
+    if (current.tracks[index]?.id !== songId) {
+      throw new SubsonicApiError('The playlist changed on another device. Reload it and try again.');
+    }
+    if (storedCount !== current.tracks.length) {
+      throw new SubsonicApiError('This playlist lists files that are missing from your library, so tracks cannot be removed safely.');
+    }
+    await request<PingResponse>('updatePlaylist', { playlistId, songIndexToRemove: index });
   },
 
   async createPlaylist(name: string) {
@@ -231,6 +261,20 @@ export const subsonicApi = {
       albums: result?.album?.map(toAlbumSummary) ?? [],
       songs: result?.song ?? [],
     };
+  },
+
+  async getStarred(): Promise<Starred> {
+    const { starred2 } = await request<StarredResponse>('getStarred2');
+    return {
+      artists: starred2?.artist?.map(toArtist) ?? [],
+      albums: starred2?.album?.map(toAlbumSummary) ?? [],
+      songs: starred2?.song ?? [],
+    };
+  },
+
+  async setStarred({ kind, id }: StarTarget, starred: boolean): Promise<void> {
+    const parameter = kind === 'song' ? 'id' : kind === 'album' ? 'albumId' : 'artistId';
+    await request<PingResponse>(starred ? 'star' : 'unstar', { [parameter]: id });
   },
 
   coverArt(id: string, size: 300 | 600): string {

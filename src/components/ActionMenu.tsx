@@ -6,7 +6,11 @@ import type { IconName } from './Icon';
 
 export interface ActionMenuItem {
   label: string;
-  icon: IconName;
+  /** Not needed for choices, which show a check mark instead. */
+  icon?: IconName;
+  description?: string;
+  /** Set for items that are choices: whether this is the current one. */
+  checked?: boolean;
   onSelect: () => void | Promise<void>;
   disabled?: boolean;
 }
@@ -14,11 +18,14 @@ export interface ActionMenuItem {
 interface ActionMenuProps {
   label: string;
   items: ActionMenuItem[];
+  /** The button's icon and tooltip; three dots by default. */
+  icon?: IconName;
+  title?: string;
 }
 
 const VIEWPORT_MARGIN = 8;
 
-export function ActionMenu({ label, items }: ActionMenuProps) {
+export function ActionMenu({ label, items, icon = 'more', title = 'More actions' }: ActionMenuProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -43,7 +50,7 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
 
   useEffect(() => {
     if (!open) return;
-    menuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"], button:not(:disabled)')?.focus({ preventScroll: true });
 
     const close = () => setOpen(false);
     const onPointerDown = (event: PointerEvent) => {
@@ -55,17 +62,19 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // Only this menu closes, not a view behind it that also listens for Escape.
+      event.stopPropagation();
       close();
       buttonRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     window.addEventListener('hashchange', close);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
       window.removeEventListener('hashchange', close);
@@ -117,14 +126,14 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="More actions"
+        title={title}
       >
-        <Icon name="more" className="size-5" />
+        <Icon name={icon} className="size-5" />
       </button>
       {open && createPortal(
         <div
           ref={menuRef}
-          className="fixed z-[60] max-h-[calc(100dvh-1rem)] w-56 overflow-y-auto rounded-xl border border-white/10 bg-panel/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+          className="fixed z-[100] max-h-[calc(100dvh-1rem)] w-56 overflow-y-auto rounded-xl border border-white/10 bg-panel/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
@@ -133,15 +142,21 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
             <button
               key={item.label}
               type="button"
-              role="menuitem"
+              role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.checked}
               disabled={item.disabled || busy !== undefined}
               onClick={() => void select(item)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-xs text-ink transition hover:bg-raised hover:text-accent disabled:cursor-default disabled:opacity-40"
             >
               {busy === item.label
                 ? <span className="size-4 animate-spin rounded-full border-2 border-muted/30 border-t-accent" />
-                : <Icon name={item.icon} className="size-4 text-muted" />}
-              {item.label}
+                : item.icon
+                  ? <Icon name={item.icon} className="size-4 shrink-0 text-muted" />
+                  : <Icon name="check" className={`size-4 shrink-0 text-accent ${item.checked ? '' : 'invisible'}`} />}
+              <span className="min-w-0">
+                {item.label}
+                {item.description && <span className="mt-1 block text-[0.68rem] leading-snug text-muted">{item.description}</span>}
+              </span>
             </button>
           ))}
           {error && <p className="px-3 py-2 text-xs text-red-300" role="alert">{error}</p>}

@@ -6,7 +6,8 @@ export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, '.', '');
   const subsonicUrl = env.VITE_SUBSONIC_URL;
 
-  if (command === 'serve' && !subsonicUrl) {
+  // Vitest also runs as 'serve', in 'test' mode, but its tests need no server.
+  if (command === 'serve' && mode !== 'test' && !subsonicUrl) {
     throw new Error('VITE_SUBSONIC_URL is required for the /rest development proxy.');
   }
 

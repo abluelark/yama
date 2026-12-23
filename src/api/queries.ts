@@ -19,6 +19,8 @@ export const queryKeys = {
   albumCollection: (type: 'recent' | 'newest', libraryId?: string) => ['album-collection', type, libraryId] as const,
   search: (query: string, libraryId?: string) => ['search', query, libraryId] as const,
   playlists: ['playlists'] as const,
+  playlist: (id: string) => ['playlists', id] as const,
+  starred: ['starred'] as const,
 };
 
 export function albumQuery(id: string) {
@@ -30,7 +32,7 @@ export function artistQuery(id: string) {
 }
 
 export function usePing() {
-  return useQuery({ queryKey: queryKeys.ping, queryFn: subsonicApi.ping, retry: 2 });
+  return useQuery({ queryKey: queryKeys.ping, queryFn: () => subsonicApi.ping(), retry: 2 });
 }
 
 export function useMusicFolders() {
@@ -132,6 +134,32 @@ export function useSearch(query: string) {
     placeholderData: (previous, previousQuery) => (
       previousQuery?.queryKey[2] === libraryId ? previous : undefined
     ),
+  });
+}
+
+export function usePlaylists() {
+  return useQuery({ queryKey: queryKeys.playlists, queryFn: subsonicApi.getPlaylists });
+}
+
+export function playlistQuery(id: string) {
+  return queryOptions({ queryKey: queryKeys.playlist(id), queryFn: () => subsonicApi.getPlaylist(id) });
+}
+
+export function usePlaylist(id: string) {
+  return useQuery(playlistQuery(id));
+}
+
+/** Favorites from every library; a favorite station belongs to the Radio page, not here. */
+export function useFavorites() {
+  const exclusion = useRadioExclusion();
+  return useQuery({
+    queryKey: queryKeys.starred,
+    queryFn: subsonicApi.getStarred,
+    select: (starred) => ({
+      artists: starred.artists.filter((artist) => !exclusion.artistIds.has(artist.id)),
+      albums: starred.albums.filter((album) => !exclusion.albumIds.has(album.id)),
+      songs: starred.songs.filter((song) => !exclusion.songIds.has(song.id)),
+    }),
   });
 }
 

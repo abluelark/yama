@@ -8,12 +8,18 @@ export type IconName =
   | 'chevronDown'
   | 'chevronUp'
   | 'close'
+  | 'edit'
+  | 'grip'
+  | 'heart'
+  | 'heartFilled'
   | 'home'
+  | 'leveling'
   | 'more'
   | 'music'
   | 'next'
   | 'pause'
   | 'play'
+  | 'playNext'
   | 'playlist'
   | 'previous'
   | 'queue'
@@ -21,12 +27,16 @@ export type IconName =
   | 'repeat'
   | 'search'
   | 'shuffle'
+  | 'signOut'
+  | 'trash'
   | 'volume'
   | 'volumeMute';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
 }
+
+const HEART = 'M12 20S3.5 15 3.5 8.8A4.6 4.6 0 0 1 8 4.2c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3a4.6 4.6 0 0 1 4.5 4.6C20.500 15 12 20 12 20Z';
 
 export function Icon({ name, ...props }: IconProps) {
   const filled = name === 'play' || name === 'pause' || name === 'next' || name === 'previous';
@@ -53,6 +63,14 @@ export function Icon({ name, ...props }: IconProps) {
       {name === 'chevronDown' && <path d="m5 9 7 7 7-7" />}
       {name === 'chevronUp' && <path d="m5 15 7-7 7 7" />}
       {name === 'close' && <path d="m6 6 12 12M18 6 6 18" />}
+      {name === 'edit' && <path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" />}
+      {name === 'grip' && <path d="M5 9h14M5 15h14" />}
+      {name === 'heart' && <path d={HEART} />}
+      {name === 'heartFilled' && <path d={HEART} fill="currentColor" />}
+      {name === 'leveling' && <path d="M5 20v-6M5 10V4M12 20v-9M12 7V4M19 20v-3M19 13V4M3 14h4M10 7h4M17 17h4" />}
+      {name === 'playNext' && <><path d="M4 6h16M4 18h16M4 12h6" /><path d="m14 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none" /></>}
+      {name === 'signOut' && <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />}
+      {name === 'trash' && <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />}
       {name === 'home' && <path d="m3 11 9-8 9 8M5.5 9.5V21h13V9.5M9.5 21v-7h5v7" />}
       {name === 'more' && <><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" /></>}
       {name === 'radio' && <><rect x="3" y="8" width="18" height="12" rx="2.5" /><path d="m7.5 8 9-4.5" /><circle cx="15.5" cy="14" r="2.5" /><path d="M6.5 12.5h4M6.5 15.5h4" /></>}

@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useSearch } from '../api/queries';
 import { AlbumGrid } from '../components/AlbumGrid';
-import { CoverArt } from '../components/CoverArt';
 import { Icon } from '../components/Icon';
-import { TrackActionMenu } from '../components/MediaActionMenu';
 import { PageState } from '../components/PageState';
+import { TrackList } from '../components/TrackList';
 import { player } from '../player/controller';
-import { formatTime } from '../utils/format';
 
 export function SearchPage() {
   const [value, setValue] = useState('');
@@ -66,43 +64,7 @@ export function SearchPage() {
                   <Icon name="play" className="size-3" /> Play all
                 </button>
               </div>
-              <ol>
-                {data.songs.map((track, index) => {
-                  return (
-                    <li key={track.id} className="flex items-center gap-1 rounded-lg transition hover:bg-panel">
-                      <button
-                        type="button"
-                        onClick={() => player.playTracks(data.songs, index)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left"
-                        aria-label={`Play ${track.title}`}
-                      >
-                        <CoverArt id={track.coverArt} size={300} className="size-11 shrink-0 rounded-md object-cover" />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">{track.title}</span>
-                          <span className="mt-1 block truncate text-xs text-muted md:hidden">{track.displayArtist ?? track.artist ?? 'Unknown artist'}</span>
-                        </span>
-                      </button>
-                      <div className="hidden min-w-0 flex-1 items-center gap-2 text-xs md:flex">
-                        {track.artistId ? (
-                          <a href={`#/artist/${encodeURIComponent(track.artistId)}`} className="min-w-0 truncate text-muted hover:text-accent" title={`Show artist: ${track.displayArtist ?? track.artist}`}>
-                            {track.displayArtist ?? track.artist ?? 'Unknown artist'}
-                          </a>
-                        ) : <span className="truncate text-muted">{track.displayArtist ?? track.artist}</span>}
-                        {track.albumId && track.album && (
-                          <>
-                            <span className="shrink-0 text-muted/50">·</span>
-                            <a href={`#/album/${encodeURIComponent(track.albumId)}`} className="min-w-0 truncate text-muted hover:text-accent" title={`Show album: ${track.album}`}>
-                              {track.album}
-                            </a>
-                          </>
-                        )}
-                      </div>
-                      <span className="pr-1 font-mono text-xs text-muted tabular-nums">{formatTime(track.duration)}</span>
-                      <TrackActionMenu tracks={data.songs} index={index} />
-                    </li>
-                  );
-                })}
-              </ol>
+              <TrackList tracks={data.songs} />
             </section>
           )}
 
